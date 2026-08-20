@@ -175,7 +175,15 @@ export async function GET(request: Request) {
       const ok = allowed.some((v: unknown) => {
         if (typeof v !== "string") return false;
         if (v === sub) return true;
-        return email !== "" && v.toLowerCase() === email;
+        if (email === "") return false;
+        const val = v.toLowerCase();
+        if (val === email) return true;
+        // Domain entry: "@example.com" (or "*@example.com") admits any
+        // verified email on that domain. endsWith includes the "@", so
+        // "x@evilexample.com" cannot match "@example.com".
+        if (val.startsWith("*@")) return email.endsWith(val.slice(1));
+        if (val.startsWith("@")) return email.endsWith(val);
+        return false;
       });
       if (!ok) {
         return NextResponse.redirect(
